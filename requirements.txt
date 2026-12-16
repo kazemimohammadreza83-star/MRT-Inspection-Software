@@ -1,0 +1,10 @@
+streamlit
+plotly
+sqlalchemy
+pytest
+persiantools==6.3.0
+pandas
+numpy
+scipy
+reportlab
+Pillow

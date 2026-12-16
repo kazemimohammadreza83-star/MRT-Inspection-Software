@@ -1,0 +1,43 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# PyCharm
+.idea/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Inspection files and local data
+data/inspection_files/
+data/__pycache__/
+data/*.pdf
+
+# Generated PDF reports
+*.pdf
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Test and cache files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary backup files
+Back_Up.py
