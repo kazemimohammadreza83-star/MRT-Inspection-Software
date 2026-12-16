@@ -27,6 +27,25 @@ def render_signal_view():
         st.warning("داده‌ای برای نمایش سیگنال وجود ندارد.")
         return
 
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stMetric"] {
+            padding: 5px 10px;
+            min-height: 65px;
+        }
+
+        div[data-testid="stMetricLabel"] {
+            font-size: 12px;
+        }
+
+        div[data-testid="stMetricValue"] {
+            font-size: 20px;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     # Signal information
     show_information = st.checkbox(
         "نمایش اطلاعات سیگنال",
@@ -54,7 +73,7 @@ def render_signal_view():
                 f"{min(signal_values):.4f}",
             )
 
-    st.divider()
+    # st.divider()
 
     # Signal visualization
     st.subheader("نمودار سیگنال")
@@ -64,6 +83,9 @@ def render_signal_view():
         signal_values=signal_values,
         title="سیگنال نمونه MRT",
     )
+
+    fig.update_layout(height=300)
+    fig.update_layout(width=200)
 
     st.plotly_chart(
         fig,

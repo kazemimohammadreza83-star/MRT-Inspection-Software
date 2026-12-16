@@ -88,26 +88,49 @@ def render_employer_dashboard():
         all_inspections.update(inspections)
         all_analysis_results.update(results)
 
-    col1, col2, col3, col4 = st.columns(4)
 
-    with col1:
-        st.metric("بهره‌برداران", len(operators))
+    metric_cols = st.columns(4)
 
-    with col2:
-        st.metric("خطوط کابل", total_lines)
+    metric_data = [
+        ("بهره‌برداران", len(operators)),
+        ("خطوط کابل", total_lines),
+        ("بازرسی‌ها", len(all_inspections)),
+        ("نتایج تحلیل", len(all_analysis_results)),
+    ]
 
-    with col3:
-        st.metric("بازرسی‌ها", len(all_inspections))
+    for col, (label, value) in zip(metric_cols, metric_data):
+        with col:
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        min-height: 35px;
+                        gap: 5px;
+                    ">
+                        <span style="font-size: 14px; color: var(--text-color);">
+                            {label}
+                        </span>
+                        <span style="
+                            font-size: 22px;
+                            font-weight: bold;
+                            color: var(--text-color);
+                        ">
+                            {value}
+                        </span>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
-    with col4:
-        st.metric("نتایج تحلیل", len(all_analysis_results))
 
-    st.divider()
     st.subheader("دسترسی سریع")
 
-    action_col1, action_col2, action_col3, action_col4 = st.columns(4)
+    action_cols = st.columns(5)
 
-    with action_col1:
+    with action_cols[0]:
         st.button(
             "بارگذاری اطلاعات بازرسی",
             use_container_width=True,
@@ -115,7 +138,7 @@ def render_employer_dashboard():
             args=("inspection_upload",),
         )
 
-    with action_col2:
+    with action_cols[1]:
         st.button(
             "مدیریت بهره‌برداران",
             use_container_width=True,
@@ -123,7 +146,7 @@ def render_employer_dashboard():
             args=("operator_management",),
         )
 
-    with action_col3:
+    with action_cols[2]:
         st.button(
             "مدیریت خطوط کابل",
             use_container_width=True,
@@ -131,7 +154,7 @@ def render_employer_dashboard():
             args=("cableway_management",),
         )
 
-    with action_col4:
+    with action_cols[3]:
         st.button(
             "مدیریت سیستم",
             use_container_width=True,
@@ -139,15 +162,17 @@ def render_employer_dashboard():
             args=("system_management",),
         )
 
-    st.button(
-        "مشاهده سیگنال",
-        icon=":material/show_chart:",
-        use_container_width=True,
-        on_click=navigate_to_employer_page,
-        args=("signal_view",),
-    )
+    with action_cols[4]:
+        st.button(
+            "مشاهده سیگنال",
+            icon=":material/show_chart:",
+            use_container_width=True,
+            on_click=navigate_to_employer_page,
+            args=("signal_view",),
+        )
 
     st.divider()
+
 
     left_col, right_col = st.columns([2, 1])
 
@@ -243,19 +268,44 @@ def render_operator_dashboard():
 
     st.divider()
 
-    col1, col2, col3, col4 = st.columns(4)
+    metric_cols = st.columns(4)
 
-    with col1:
-        st.metric("خطوط کابل", len(lines))
+    metric_data = [
+        ("خطوط کابل", len(lines)),
+        ("کابل‌های ثبت‌شده", len(cable_ids)),
+        ("بازرسی‌ها", len(visible_inspections)),
+        ("نتایج تحلیل", len(visible_results)),
+    ]
 
-    with col2:
-        st.metric("کابل‌های ثبت‌شده", len(cable_ids))
-
-    with col3:
-        st.metric("بازرسی‌ها", len(visible_inspections))
-
-    with col4:
-        st.metric("نتایج تحلیل", len(visible_results))
+    for col, (label, value) in zip(metric_cols, metric_data):
+        with col:
+            with st.container(border=True):
+                st.markdown(
+                    f"""
+                    <div style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        min-height: 35px;
+                        gap: 5px;
+                    ">
+                        <span style="
+                            font-size: 14px;
+                            color: #333333;
+                        ">
+                            {label}
+                        </span>
+                        <span style="
+                            font-size: 22px;
+                            font-weight: bold;
+                            color: #333333;
+                        ">
+                            {value}
+                        </span>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     st.subheader("دسترسی سریع")
 
@@ -266,84 +316,97 @@ def render_operator_dashboard():
     ):
         pass
 
+    tab_labels = []
+
     if permissions["view_inspection_history"]:
-        st.divider()
-        st.subheader("آخرین بازرسی‌ها")
-
-        recent_inspections = sorted(
-            visible_inspections.values(),
-            key=lambda item: (
-                item["inspection"].inspection_date is not None,
-                item["inspection"].inspection_date,
-            ),
-            reverse=True,
-        )[:5]
-
-        inspection_rows = []
-
-        for item in recent_inspections:
-            inspection = item["inspection"]
-
-            inspection_rows.append({
-                "_date": inspection.inspection_date,
-                "شناسه بازرسی": inspection.id,
-                "خط کابل": item["line"].name,
-                "تاریخ": format_date(inspection.inspection_date),
-            })
-
-        render_filterable_table(
-            rows=inspection_rows,
-            date_key="_date",
-            search_keys=["شناسه بازرسی", "خط کابل"],
-            key=f"dashboard_inspections_{operator_id}",
-            title="فهرست آخرین بازرسی‌ها",
-        )
+        tab_labels.append("آخرین بازرسی‌ها")
 
     if permissions["view_analysis_results"]:
-        st.divider()
-        st.subheader("آخرین نتایج تحلیل")
+        tab_labels.append("آخرین نتایج تحلیل")
 
-        recent_results = sorted(
-            visible_results.values(),
-            key=lambda item: (
-                item["inspection"].inspection_date is not None,
-                item["inspection"].inspection_date,
-            ),
-            reverse=True,
-        )[:5]
+    if not tab_labels:
+        return
 
-        result_rows = []
+    tabs = st.tabs(tab_labels)
+    tab_index = 0
 
-        for item in recent_results:
-            inspection = item["inspection"]
-            result = item["result"]
-            cable = item["cable"]
-
-            result_rows.append({
-                "_date": inspection.inspection_date,
-                "شناسه بازرسی": inspection.id,
-                "خط کابل": item["line"].name,
-                "تاریخ": format_date(inspection.inspection_date),
-                "بیشترین LMA": (
-                    f"{result.max_lma:.2f}%"
-                    if result.max_lma is not None
-                    else "ثبت نشده"
+    if permissions["view_inspection_history"]:
+        with tabs[tab_index]:
+            recent_inspections = sorted(
+                visible_inspections.values(),
+                key=lambda item: (
+                    item["inspection"].inspection_date is not None,
+                    item["inspection"].inspection_date,
                 ),
-                "وضعیت کابل": result.cable_status or "ثبت نشده",
-                "کابل": (
-                    cable.designation
-                    if cable and cable.designation
-                    else "بدون عنوان"
-                ),
-            })
+                reverse=True,
+            )[:5]
 
-        render_filterable_table(
-            rows=result_rows,
-            date_key="_date",
-            search_keys=["شناسه بازرسی", "خط کابل"],
-            key=f"dashboard_analysis_{operator_id}",
-            title="فهرست آخرین نتایج تحلیل",
-        )
+            inspection_rows = []
+
+            for item in recent_inspections:
+                inspection = item["inspection"]
+
+                inspection_rows.append({
+                    "_date": inspection.inspection_date,
+                    "شناسه بازرسی": inspection.id,
+                    "خط کابل": item["line"].name,
+                    "تاریخ": format_date(inspection.inspection_date),
+                })
+
+            render_filterable_table(
+                rows=inspection_rows,
+                date_key="_date",
+                search_keys=["شناسه بازرسی", "خط کابل"],
+                key=f"dashboard_inspections_{operator_id}",
+                title="فهرست آخرین بازرسی‌ها",
+            )
+
+        tab_index += 1
+
+    if permissions["view_analysis_results"]:
+        with tabs[tab_index]:
+            recent_results = sorted(
+                visible_results.values(),
+                key=lambda item: (
+                    item["inspection"].inspection_date is not None,
+                    item["inspection"].inspection_date,
+                ),
+                reverse=True,
+            )[:5]
+
+            result_rows = []
+
+            for item in recent_results:
+                inspection = item["inspection"]
+                result = item["result"]
+                cable = item["cable"]
+
+                result_rows.append({
+                    "_date": inspection.inspection_date,
+                    "شناسه بازرسی": inspection.id,
+                    "خط کابل": item["line"].name,
+                    "تاریخ": format_date(inspection.inspection_date),
+                    "بیشترین LMA": (
+                        f"{result.max_lma:.2f}%"
+                        if result.max_lma is not None
+                        else "ثبت نشده"
+                    ),
+                    "وضعیت کابل": result.cable_status or "ثبت نشده",
+                    "کابل": (
+                        cable.designation
+                        if cable and cable.designation
+                        else "بدون عنوان"
+                    ),
+                })
+
+            render_filterable_table(
+                rows=result_rows,
+                date_key="_date",
+                search_keys=["شناسه بازرسی", "خط کابل"],
+                key=f"dashboard_analysis_{operator_id}",
+                title="فهرست آخرین نتایج تحلیل",
+            )
+
 
 
 def navigate_to_cableway_information():

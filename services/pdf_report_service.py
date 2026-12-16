@@ -55,53 +55,30 @@ from utils.date_utils import to_jalali
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FONT_DIR = PROJECT_ROOT / "assets" / "fonts"
 
-REGULAR_FONT = FONT_DIR / "Vazirmatn-Regular.ttf"
-BOLD_FONT = FONT_DIR / "Vazirmatn-Bold.ttf"
-
-
+REGULAR_FONT = FONT_DIR / "B-NAZANIN.TTF"
 
 
 def register_pdf_fonts():
-    """Register Persian fonts for PDF generation."""
+    """Register B Nazanin font for PDF generation."""
 
     if not REGULAR_FONT.exists():
         raise FileNotFoundError(
-            f"Regular font not found: {REGULAR_FONT}"
-        )
-
-    if not BOLD_FONT.exists():
-        raise FileNotFoundError(
-            f"Bold font not found: {BOLD_FONT}"
+            f"B Nazanin font not found: {REGULAR_FONT}"
         )
 
     registered_fonts = pdfmetrics.getRegisteredFontNames()
 
-    if "Vazirmatn" not in registered_fonts:
+    if "B-Nazanin" not in registered_fonts:
         pdfmetrics.registerFont(
-            TTFont("Vazirmatn", str(REGULAR_FONT))
+            TTFont("B-Nazanin", str(REGULAR_FONT))
         )
 
-    if "Vazirmatn-Bold" not in registered_fonts:
-        pdfmetrics.registerFont(
-            TTFont("Vazirmatn-Bold", str(BOLD_FONT))
-        )
-
-    # Register regular font family.
     pdfmetrics.registerFontFamily(
-        "Vazirmatn",
-        normal="Vazirmatn",
-        bold="Vazirmatn-Bold",
-        italic="Vazirmatn",
-        boldItalic="Vazirmatn-Bold",
-    )
-
-    # Register bold font family.
-    pdfmetrics.registerFontFamily(
-        "Vazirmatn-Bold",
-        normal="Vazirmatn-Bold",
-        bold="Vazirmatn-Bold",
-        italic="Vazirmatn-Bold",
-        boldItalic="Vazirmatn-Bold",
+        "B-Nazanin",
+        normal="B-Nazanin",
+        bold="B-Nazanin",
+        italic="B-Nazanin",
+        boldItalic="B-Nazanin",
     )
 
 

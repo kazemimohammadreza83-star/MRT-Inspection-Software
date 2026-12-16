@@ -53,6 +53,26 @@ def apply_theme_styles():
             color: {theme["text"]};
         }}
         
+               /* ==================================
+          Right-to-Left Layout
+       ================================== */
+
+       .stApp,
+       [data-testid="stSidebar"] {{
+           direction: rtl;
+       }}
+
+       .stApp p,
+       .stApp h1,
+       .stApp h2,
+       .stApp h3,
+       .stApp h4,
+       .stApp label,
+       .stApp .stMarkdown,
+       [data-testid="stSidebar"] {{
+           text-align: right;
+       }}
+        
         /* ==================================
            Main Content
         ================================== */
@@ -143,33 +163,6 @@ def apply_theme_styles():
         unsafe_allow_html=True
     )
 
-
-# ==========================================
-# Application Header
-# ==========================================
-
-# def render_header():
-#     """
-#     Display the main application header.
-#     """
-#
-#     initialize_theme()
-#     apply_theme_styles()
-#
-#     st.markdown(
-#         f"""
-#         <div class="mrt-header">
-#             <div class="mrt-header-icon">🔬</div>
-#             <div class="mrt-header-title">
-#                 {config.APP_TITLE}
-#             </div>
-#             <div class="mrt-header-description">
-#                 {config.APP_DESCRIPTION}
-#             </div>
-#         </div>
-#         """,
-#         unsafe_allow_html=True
-#     )
 
 
 def render_header():

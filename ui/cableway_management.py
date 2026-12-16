@@ -47,6 +47,7 @@ def format_date(value):
 
 
 
+
 def render_cableway_management():
     st.title("مدیریت خطوط کابل")
     st.caption("مشاهده و مدیریت خطوط کابل بهره‌برداران")
@@ -115,17 +116,45 @@ def render_cableway_management():
         )
     ]
 
-    st.divider()
+    # st.divider()
+
+    # Compact statistics
+    st.markdown(
+        """
+        <style>
+        /* Compact statistics */
+        div[data-testid="stMetric"] {
+            padding: 6px 12px;
+            border: 1px solid rgba(128, 128, 128, 0.25);
+            border-radius: 8px;
+        }
+
+        div[data-testid="stMetricLabel"] {
+            font-size: 13px;
+        }
+
+        div[data-testid="stMetricValue"] {
+            font-size: 23px;
+        }
+
+        /* Reduce divider spacing only */
+        hr {
+            margin-top: 0.4rem;
+            margin-bottom: 0.4rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
     col1, col2, col3 = st.columns(3)
     col1.metric("تعداد کل خطوط", len(lines))
     col2.metric("تعداد بهره‌برداران", len(operators))
     col3.metric("نتایج جست‌وجو", len(filtered_lines))
 
-    st.divider()
+    # st.divider()
 
     with st.expander("➕ افزودن خط جدید"):
-        # Display the success message inside the expander.
         if "line_creation_success" in st.session_state:
             st.success(
                 st.session_state.pop("line_creation_success")
@@ -167,14 +196,16 @@ def render_cableway_management():
                 except ValueError as error:
                     st.error(str(error))
 
-    st.divider()
+    # st.divider()
     st.subheader("فهرست خطوط")
 
     if not filtered_lines:
         st.info("خطی با مشخصات موردنظر پیدا نشد.")
         return
 
-    page_size = 9
+    # Display only three lines per page.
+    page_size = 3
+
     total_pages = max(
         1,
         (len(filtered_lines) + page_size - 1) // page_size,
@@ -194,29 +225,29 @@ def render_cableway_management():
         start_index:start_index + page_size
     ]
 
-    for start in range(0, len(page_lines), 3):
-        columns = st.columns(3)
+    columns = st.columns(3)
 
-        for column, line in zip(columns, page_lines[start:start + 3]):
-            with column:
-                with st.container(border=True):
-                    st.subheader(line.name)
-                    st.caption(f"شناسه: {line.id}")
-                    st.write(
-                        f"**بهره‌بردار:** "
-                        f"{operator_names.get(line.operator_id, 'نامشخص')}"
-                    )
+    for column, line in zip(columns, page_lines):
+        with column:
+            with st.container(border=True):
+                st.markdown(f"**{line.name}**")
+                st.caption(
+                    f"بهره‌بردار: "
+                    f"{operator_names.get(line.operator_id, 'نامشخص')}"
+                )
 
-                    if st.button(
-                        "مشاهده جزئیات",
-                        key=f"line_details_{line.id}",
-                        use_container_width=True,
-                    ):
-                        st.session_state["selected_line_id"] = line.id
-                        st.rerun()
+                st.caption(f"شناسه: {line.id}")
+
+                if st.button(
+                    "مشاهده جزئیات",
+                    key=f"line_details_{line.id}",
+                    use_container_width=True,
+                ):
+                    st.session_state["selected_line_id"] = line.id
+                    st.rerun()
 
     if total_pages > 1:
-        st.divider()
+        # st.divider()
         previous_col, page_col, next_col = st.columns([1, 2, 1])
 
         with previous_col:
@@ -245,7 +276,6 @@ def render_cableway_management():
                 st.session_state["cableway_page"] += 1
                 st.rerun()
 
-
 def render_cableway_details(line_id):
     line = get_line(line_id)
 
@@ -265,23 +295,9 @@ def render_cableway_details(line_id):
         st.session_state.pop("selected_line_id", None)
         st.rerun()
 
-    st.title(line.name)
-    st.caption(f"شناسه خط: {line.id}")
-
-    st.divider()
-    st.subheader("اطلاعات خط")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.write(f"**نام خط:** {line.name}")
-        st.write(f"**شناسه:** {line.id}")
-
-    with col2:
-        st.write(
-            f"**بهره‌بردار:** "
-            f"{operator.name if operator else 'نامشخص'}"
-        )
+    # ==========================================
+    # Line Information
+    # ==========================================
 
     assignments = get_cable_assignments_by_line(line.id)
 
@@ -299,236 +315,257 @@ def render_cableway_details(line_id):
         else None
     )
 
-    st.divider()
-    st.subheader("کابل فعال")
+    info_col1, info_col2, info_col3 = st.columns([1, 1.5, 1.5])
 
-    if active_cable is None:
-        st.warning("در حال حاضر کابلی به این خط تخصیص داده نشده است.")
-    else:
-        cable_col1, cable_col2 = st.columns(2)
+    with info_col1:
+        with st.container(border=True):
+            st.caption("شناسه خط")
+            st.markdown(f"**{line.id}**")
 
-        cable_col1.metric(
-            "عنوان کابل",
-            active_cable.designation or "بدون عنوان",
-        )
-        cable_col2.metric(
-            "تاریخ نصب",
-            format_date(active_assignment.installed_at),
-        )
+    with info_col2:
+        with st.container(border=True):
+            st.caption("اطلاعات خط")
+            st.markdown(f"**{line.name}**")
+            st.caption(
+                f"بهره‌بردار: "
+                f"{operator.name if operator else 'نامشخص'}"
+            )
+
+    with info_col3:
+        with st.container(border=True):
+            with st.expander("کابل فعال", expanded=False):
+                if active_cable is None:
+                    st.warning(
+                        "در حال حاضر کابلی به این خط تخصیص داده نشده است."
+                    )
+                else:
+                    row1_col1, row1_col2 = st.columns(2)
+
+                    with row1_col1:
+                        st.caption("عنوان کابل")
+                        st.write(active_cable.designation or "بدون عنوان")
+
+                    with row1_col2:
+                        st.caption("تاریخ نصب")
+                        st.write(format_date(active_assignment.installed_at))
 
     # ==========================================
-    # Register New Inspection
+    # Management and New Inspection
     # ==========================================
 
     if "inspection_success_message" in st.session_state:
-        st.success(st.session_state.pop("inspection_success_message"))
-
-    st.divider()
-    st.subheader("ثبت بازرسی جدید")
-
-    if active_cable is None:
-        st.warning(
-            "برای ثبت بازرسی، ابتدا باید یک کابل فعال به این خط اختصاص دهید."
-        )
-    else:
-        inspection_date = jalali_date_picker(
-            label="تاریخ بازرسی",
-            key=f"inspection_date_{line_id}",
-            value=date.today(),
+        st.success(
+            st.session_state.pop("inspection_success_message")
         )
 
-        uploaded_files = st.file_uploader(
-            "فایل‌های مربوط به بازرسی (اختیاری)",
-            accept_multiple_files=True,
-            key=f"inspection_files_{line_id}",
-            help="می‌توانید یک یا چند فایل مربوط به این بازرسی انتخاب کنید.",
-        )
+    management_col, inspection_col = st.columns(2)
 
-        if st.button(
-            "ثبت بازرسی",
-            key=f"register_inspection_{line_id}",
-            use_container_width=True,
-            type="primary",
-        ):
-            try:
-                if inspection_date is None:
-                    raise ValueError("لطفاً تاریخ بازرسی را انتخاب کنید.")
+    with management_col:
+        with st.expander("🔧 مدیریت کابل خط", expanded=False):
 
-                inspection_id = create_inspection(
-                    cable_id=active_cable.id,
-                    inspection_date=inspection_date,
+            installation_date = jalali_date_picker(
+                label="تاریخ نصب یا تعویض",
+                key=f"cable_installation_date_{line_id}",
+                value=date.today(),
+            )
+
+            all_cables = get_all_cables()
+
+            available_cables = [
+                cable for cable in all_cables
+                if (
+                    active_cable is None
+                    or cable.id != active_cable.id
+                )
+            ]
+
+            with st.form(f"manage_cable_form_{line_id}"):
+                assignment_mode = st.radio(
+                    "عملیات",
+                    options=["انتخاب کابل موجود", "تعریف کابل جدید"],
+                    horizontal=True,
                 )
 
-                successful_files = 0
-                failed_files = []
+                selected_cable_id = None
+                new_designation = ""
 
-                for uploaded_file in uploaded_files or []:
-                    try:
-                        upload_inspection_file(
-                            inspection_id=inspection_id,
-                            file_obj=uploaded_file,
+                if assignment_mode == "انتخاب کابل موجود":
+                    if available_cables:
+                        selected_cable_id = st.selectbox(
+                            "کابل موردنظر",
+                            options=[
+                                cable.id for cable in available_cables
+                            ],
+                            format_func=lambda cable_id: next(
+                                (
+                                    f"{cable.designation or 'بدون عنوان'} "
+                                    f"({cable_id})"
+                                    for cable in available_cables
+                                    if cable.id == cable_id
+                                ),
+                                cable_id,
+                            ),
                         )
-                        successful_files += 1
+                    else:
+                        st.info(
+                            "کابل دیگری برای انتخاب وجود ندارد."
+                        )
+                else:
+                    new_designation = st.text_input("عنوان کابل")
+
+                replacement_reason = ""
+
+                if active_assignment is not None:
+                    replacement_reason = st.text_input(
+                        "دلیل تعویض کابل"
+                    )
+
+                submit_cable = st.form_submit_button(
+                    "ثبت عملیات کابل",
+                    use_container_width=True,
+                )
+
+            if submit_cable:
+                try:
+                    if installation_date is None:
+                        raise ValueError(
+                            "ابتدا تاریخ نصب یا تعویض را انتخاب کن."
+                        )
+
+                    if (
+                        assignment_mode == "انتخاب کابل موجود"
+                        and selected_cable_id is None
+                    ):
+                        raise ValueError(
+                            "ابتدا یک کابل انتخاب کن."
+                        )
+
+                    if assignment_mode == "تعریف کابل جدید":
+                        if not new_designation.strip():
+                            raise ValueError(
+                                "عنوان کابل را وارد کن."
+                            )
+
+                        selected_cable_id = create_cable(
+                            new_designation
+                        )
+
+                    if active_assignment is None:
+                        assign_cable_to_line(
+                            line_id=line.id,
+                            cable_id=selected_cable_id,
+                            installed_at=installation_date,
+                        )
+                        success_message = (
+                            "کابل با موفقیت به خط اختصاص داده شد."
+                        )
+                    else:
+                        replace_cable(
+                            line_id=line.id,
+                            new_cable_id=selected_cable_id,
+                            replacement_date=installation_date,
+                            replacement_reason=replacement_reason,
+                        )
+                        success_message = (
+                            "کابل خط با موفقیت تعویض شد."
+                        )
+
+                    st.session_state[
+                        "cable_operation_success"
+                    ] = success_message
+
+                    st.rerun()
+
+                except ValueError as error:
+                    st.error(str(error))
+
+    with inspection_col:
+        with st.expander("ثبت بازرسی جدید", expanded=False):
+
+            if active_cable is None:
+                st.warning(
+                    "برای ثبت بازرسی، ابتدا باید یک کابل فعال "
+                    "به این خط اختصاص دهید."
+                )
+            else:
+                inspection_date = jalali_date_picker(
+                    label="تاریخ بازرسی",
+                    key=f"inspection_date_{line_id}",
+                    value=date.today(),
+                )
+
+                uploaded_files = st.file_uploader(
+                    "فایل‌های مربوط به بازرسی (اختیاری)",
+                    accept_multiple_files=True,
+                    key=f"inspection_files_{line_id}",
+                    help=(
+                        "می‌توانید یک یا چند فایل مربوط به "
+                        "این بازرسی انتخاب کنید."
+                    ),
+                )
+
+                if st.button(
+                    "ثبت بازرسی",
+                    key=f"register_inspection_{line_id}",
+                    use_container_width=True,
+                    type="primary",
+                ):
+                    try:
+                        if inspection_date is None:
+                            raise ValueError(
+                                "لطفاً تاریخ بازرسی را انتخاب کنید."
+                            )
+
+                        inspection_id = create_inspection(
+                            cable_id=active_cable.id,
+                            inspection_date=inspection_date,
+                        )
+
+                        successful_files = 0
+                        failed_files = []
+
+                        for uploaded_file in uploaded_files or []:
+                            try:
+                                upload_inspection_file(
+                                    inspection_id=inspection_id,
+                                    file_obj=uploaded_file,
+                                )
+                                successful_files += 1
+
+                            except Exception as error:
+                                failed_files.append(
+                                    f"{uploaded_file.name}: {error}"
+                                )
+
+                        if failed_files:
+                            st.warning(
+                                "بازرسی ثبت شد، اما برخی فایل‌ها "
+                                "ذخیره نشدند."
+                            )
+
+                            for error_message in failed_files:
+                                st.write(error_message)
+
+                        st.session_state[
+                            "inspection_success_message"
+                        ] = (
+                            f"بازرسی با موفقیت ثبت شد. "
+                            f"شناسه: {inspection_id} | "
+                            f"تعداد فایل‌های ذخیره‌شده: "
+                            f"{successful_files}"
+                        )
+
+                        st.rerun()
+
+                    except ValueError as error:
+                        st.error(str(error))
 
                     except Exception as error:
-                        failed_files.append(
-                            f"{uploaded_file.name}: {error}"
-                        )
+                        st.error(f"خطا در ثبت بازرسی: {error}")
 
-                if failed_files:
-                    st.warning(
-                        "بازرسی ثبت شد، اما برخی فایل‌ها ذخیره نشدند."
-                    )
-                    for error_message in failed_files:
-                        st.write(error_message)
-
-                st.session_state["inspection_success_message"] = (
-                    f"بازرسی با موفقیت ثبت شد. "
-                    f"شناسه: {inspection_id} | "
-                    f"تعداد فایل‌های ذخیره‌شده: {successful_files}"
-                )
-
-                st.rerun()
-
-            except ValueError as error:
-                st.error(str(error))
-
-            except Exception as error:
-                st.error(f"خطا در ثبت بازرسی: {error}")
-
-    with st.expander("🔧 مدیریت کابل خط", expanded=True):
-        installation_date = jalali_date_picker(
-            label="تاریخ نصب یا تعویض",
-            key=f"cable_installation_date_{line_id}",
-            value=date.today(),
-        )
-
-        all_cables = get_all_cables()
-
-        available_cables = [
-            cable for cable in all_cables
-            if (
-                active_cable is None
-                or cable.id != active_cable.id
-            )
-        ]
-
-        with st.form(f"manage_cable_form_{line_id}"):
-            assignment_mode = st.radio(
-                "عملیات",
-                options=["انتخاب کابل موجود", "تعریف کابل جدید"],
-                horizontal=True,
-            )
-
-            selected_cable_id = None
-            new_designation = ""
-
-            if assignment_mode == "انتخاب کابل موجود":
-                if available_cables:
-                    selected_cable_id = st.selectbox(
-                        "کابل موردنظر",
-                        options=[cable.id for cable in available_cables],
-                        format_func=lambda cable_id: next(
-                            (
-                                f"{cable.designation or 'بدون عنوان'} "
-                                f"({cable_id})"
-                                for cable in available_cables
-                                if cable.id == cable_id
-                            ),
-                            cable_id,
-                        ),
-                    )
-                else:
-                    st.info("کابل دیگری برای انتخاب وجود ندارد.")
-            else:
-                new_designation = st.text_input("عنوان کابل")
-
-            replacement_reason = ""
-            if active_assignment is not None:
-                replacement_reason = st.text_input("دلیل تعویض کابل")
-
-            submit_cable = st.form_submit_button(
-                "ثبت عملیات کابل",
-                use_container_width=True,
-            )
-
-        if submit_cable:
-            try:
-                if installation_date is None:
-                    raise ValueError("ابتدا تاریخ نصب یا تعویض را انتخاب کن.")
-
-                if (
-                    assignment_mode == "انتخاب کابل موجود"
-                    and selected_cable_id is None
-                ):
-                    raise ValueError("ابتدا یک کابل انتخاب کن.")
-
-                if assignment_mode == "تعریف کابل جدید":
-                    if not new_designation.strip():
-                        raise ValueError("عنوان کابل را وارد کن.")
-
-                    selected_cable_id = create_cable(
-                        new_designation
-                    )
-
-                if active_assignment is None:
-                    assign_cable_to_line(
-                        line_id=line.id,
-                        cable_id=selected_cable_id,
-                        installed_at=installation_date,
-                    )
-                    success_message = "کابل با موفقیت به خط اختصاص داده شد."
-                else:
-                    replace_cable(
-                        line_id=line.id,
-                        new_cable_id=selected_cable_id,
-                        replacement_date=installation_date,
-                        replacement_reason=replacement_reason,
-                    )
-                    success_message = "کابل خط با موفقیت تعویض شد."
-
-                st.session_state["cable_operation_success"] = success_message
-                st.rerun()
-
-            except ValueError as error:
-                st.error(str(error))
-
-    st.divider()
-    st.subheader("تاریخچه کابل‌های خط")
-
-    if not assignments:
-        st.info("برای این خط سابقه تخصیص کابلی ثبت نشده است.")
-    else:
-        history_rows = []
-
-        for assignment in assignments:
-            cable = get_cable(assignment.cable_id)
-
-            if cable is None:
-                continue
-
-            history_rows.append({
-                "عنوان کابل": cable.designation or "بدون عنوان",
-                "شناسه کابل": cable.id,
-                "تاریخ نصب": format_date(assignment.installed_at),
-                "تاریخ برداشت": format_date(assignment.removed_at),
-                "وضعیت": (
-                    "فعال"
-                    if assignment.removed_at is None
-                    else "تعویض‌شده"
-                ),
-                "دلیل تعویض": assignment.replacement_reason or "—",
-            })
-
-        if history_rows:
-            st.dataframe(
-                history_rows,
-                use_container_width=True,
-                hide_index=True,
-            )
-
-    st.divider()
-    st.subheader("سوابق بازرسی خط")
+    # ==========================================
+    # Inspection Data
+    # ==========================================
 
     inspections = []
 
@@ -545,96 +582,178 @@ def render_cableway_details(line_id):
         reverse=True,
     )
 
-    if not inspections:
-        st.info("هنوز بازرسی‌ای برای این خط ثبت نشده است.")
-    else:
-        inspection_rows = []
+    # ==========================================
+    # History, Inspections, Files and Analysis
+    # ==========================================
 
-        for inspection in inspections:
-            cable = get_cable(inspection.cable_id)
+    history_col, inspections_col, files_col, analysis_col = (
+        st.columns(4)
+    )
 
-            inspection_rows.append({
-                "شناسه بازرسی": inspection.id,
-                "تاریخ بازرسی": format_date(inspection.inspection_date),
-                "عنوان کابل": (
-                    cable.designation
-                    if cable and cable.designation
-                    else "بدون عنوان"
-                ),
-            })
+    with history_col:
+        with st.expander("تاریخچه کابل", expanded=False):
 
-        st.dataframe(
-            inspection_rows,
-            use_container_width=True,
-            hide_index=True,
-        )
+            if not assignments:
+                st.info(
+                    "برای این خط سابقه تخصیص کابلی ثبت نشده است."
+                )
+            else:
+                history_rows = []
 
-    st.divider()
-    st.subheader("فایل‌های پیوست بازرسی‌ها")
+                for assignment in assignments:
+                    cable = get_cable(assignment.cable_id)
 
-    for inspection in inspections:
-        files = get_files_by_inspection(inspection.id)
+                    if cable is None:
+                        continue
 
-        with st.expander(
-                f"بازرسی مورخ {format_date(inspection.inspection_date)}"
-        ):
-            if not files:
-                st.info("فایلی برای این بازرسی ثبت نشده است.")
-                continue
+                    history_rows.append({
+                        "عنوان کابل": (
+                            cable.designation or "بدون عنوان"
+                        ),
+                        "شناسه کابل": cable.id,
+                        "تاریخ نصب": format_date(
+                            assignment.installed_at
+                        ),
+                        "تاریخ برداشت": format_date(
+                            assignment.removed_at
+                        ),
+                        "وضعیت": (
+                            "فعال"
+                            if assignment.removed_at is None
+                            else "تعویض‌شده"
+                        ),
+                        "دلیل تعویض": (
+                            assignment.replacement_reason or "—"
+                        ),
+                    })
 
-            for file_record in files:
-                try:
-                    with open_inspection_file(file_record.id) as file_data:
-                        st.download_button(
-                            label=f"دانلود {file_record.original_filename}",
-                            data=file_data.read(),
-                            file_name=file_record.original_filename,
-                            mime="application/octet-stream",
-                            key=f"download_inspection_file_{file_record.id}",
-                            use_container_width=True,
-                        )
-
-                except Exception as error:
-                    st.error(
-                        f"خطا در دریافت فایل "
-                        f"{file_record.original_filename}: {error}"
+                if history_rows:
+                    st.dataframe(
+                        history_rows,
+                        use_container_width=True,
+                        hide_index=True,
                     )
 
-    st.divider()
-    st.subheader("نتایج تحلیل")
+    with inspections_col:
+        with st.expander("سوابق بازرسی", expanded=False):
 
-    analysis_rows = []
+            if not inspections:
+                st.info(
+                    "هنوز بازرسی‌ای برای این خط ثبت نشده است."
+                )
+            else:
+                inspection_rows = []
 
-    for inspection in inspections:
-        results = get_analysis_results_by_inspection(inspection.id)
+                for inspection in inspections:
+                    cable = get_cable(inspection.cable_id)
 
-        for result in results:
-            analysis_rows.append({
-                "شناسه بازرسی": inspection.id,
-                "بیشترین LMA": (
-                    f"{result.max_lma:.2f}%"
-                    if result.max_lma is not None
-                    else "ثبت نشده"
-                ),
-                "وضعیت کابل": result.cable_status or "ثبت نشده",
-            })
+                    inspection_rows.append({
+                        "شناسه بازرسی": inspection.id,
+                        "تاریخ بازرسی": format_date(
+                            inspection.inspection_date
+                        ),
+                        "عنوان کابل": (
+                            cable.designation
+                            if cable and cable.designation
+                            else "بدون عنوان"
+                        ),
+                    })
 
-    if analysis_rows:
-        st.dataframe(
-            analysis_rows,
-            use_container_width=True,
-            hide_index=True,
-        )
-    else:
-        st.info("هنوز نتیجه تحلیلی برای این خط ثبت نشده است.")
+                st.dataframe(
+                    inspection_rows,
+                    use_container_width=True,
+                    hide_index=True,
+                )
 
+    with files_col:
+        with st.expander("فایل‌های پیوست", expanded=False):
 
+            if not inspections:
+                st.info(
+                    "هنوز بازرسی‌ای برای این خط ثبت نشده است."
+                )
+
+            for inspection in inspections:
+                files = get_files_by_inspection(inspection.id)
+
+                with st.expander(
+                    f"بازرسی مورخ "
+                    f"{format_date(inspection.inspection_date)}"
+                ):
+                    if not files:
+                        st.info(
+                            "فایلی برای این بازرسی ثبت نشده است."
+                        )
+                        continue
+
+                    for file_record in files:
+                        try:
+                            with open_inspection_file(
+                                file_record.id
+                            ) as file_data:
+                                st.download_button(
+                                    label=(
+                                        f"دانلود "
+                                        f"{file_record.original_filename}"
+                                    ),
+                                    data=file_data.read(),
+                                    file_name=(
+                                        file_record.original_filename
+                                    ),
+                                    mime="application/octet-stream",
+                                    key=(
+                                        f"download_inspection_file_"
+                                        f"{file_record.id}"
+                                    ),
+                                    use_container_width=True,
+                                )
+
+                        except Exception as error:
+                            st.error(
+                                f"خطا در دریافت فایل "
+                                f"{file_record.original_filename}: "
+                                f"{error}"
+                            )
+
+    with analysis_col:
+        with st.expander("نتایج تحلیلی", expanded=False):
+
+            analysis_rows = []
+
+            for inspection in inspections:
+                results = get_analysis_results_by_inspection(
+                    inspection.id
+                )
+
+                for result in results:
+                    analysis_rows.append({
+                        "شناسه بازرسی": inspection.id,
+                        "بیشترین LMA": (
+                            f"{result.max_lma:.2f}%"
+                            if result.max_lma is not None
+                            else "ثبت نشده"
+                        ),
+                        "وضعیت کابل": (
+                            result.cable_status or "ثبت نشده"
+                        ),
+                    })
+
+            if analysis_rows:
+                st.dataframe(
+                    analysis_rows,
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.info(
+                    "هنوز نتیجه تحلیلی برای این خط ثبت نشده است."
+                )
 
     # ==========================================
     # PDF Inspection Report
     # ==========================================
 
-    st.divider()
+    # st.divider()
     st.subheader("گزارش PDF بازرسی‌ها")
 
     inspection_dates = [
@@ -644,7 +763,9 @@ def render_cableway_details(line_id):
     ]
 
     if not inspection_dates:
-        st.info("برای این خط بازرسی تاریخ‌داری ثبت نشده است.")
+        st.info(
+            "برای این خط بازرسی تاریخ‌داری ثبت نشده است."
+        )
 
     else:
         earliest_date = min(inspection_dates)
@@ -677,14 +798,26 @@ def render_cableway_details(line_id):
             st.session_state.pop(pdf_key, None)
 
             try:
-                if report_start_date is None or report_end_date is None:
-                    raise ValueError("لطفاً هر دو تاریخ را انتخاب کنید.")
+                if (
+                    report_start_date is None
+                    or report_end_date is None
+                ):
+                    raise ValueError(
+                        "لطفاً هر دو تاریخ را انتخاب کنید."
+                    )
 
                 if report_start_date > report_end_date:
-                    raise ValueError("تاریخ شروع نباید بعد از تاریخ پایان باشد.")
+                    raise ValueError(
+                        "تاریخ شروع نباید بعد از تاریخ پایان باشد."
+                    )
 
-                if report_start_date > today or report_end_date > today:
-                    raise ValueError("تاریخ انتخاب‌شده نمی‌تواند در آینده باشد.")
+                if (
+                    report_start_date > today
+                    or report_end_date > today
+                ):
+                    raise ValueError(
+                        "تاریخ انتخاب‌شده نمی‌تواند در آینده باشد."
+                    )
 
                 pdf_data = generate_inspection_report(
                     line_id=line.id,
@@ -693,13 +826,17 @@ def render_cableway_details(line_id):
                 )
 
                 st.session_state[pdf_key] = pdf_data
-                st.success("گزارش PDF با موفقیت ساخته شد.")
+                st.success(
+                    "گزارش PDF با موفقیت ساخته شد."
+                )
 
             except ValueError as error:
                 st.error(str(error))
 
             except Exception as error:
-                st.error(f"خطا در ساخت گزارش PDF: {error}")
+                st.error(
+                    f"خطا در ساخت گزارش PDF: {error}"
+                )
 
         if pdf_key in st.session_state:
             st.download_button(

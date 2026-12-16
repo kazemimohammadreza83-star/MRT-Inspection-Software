@@ -4,6 +4,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from database.models import Base
+from sqlalchemy import inspect, text
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -28,9 +29,24 @@ SessionLocal = sessionmaker(
 )
 
 
-
-
 def create_tables():
     Base.metadata.create_all(bind=engine)
+
+    inspector = inspect(engine)
+
+    operator_columns = [
+        column["name"]
+        for column in inspector.get_columns("operators")
+    ]
+
+    if "photo_path" not in operator_columns:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "ALTER TABLE operators "
+                    "ADD COLUMN photo_path VARCHAR(500)"
+                )
+            )
+
 
 #-------------------------------------------------------------------------------------

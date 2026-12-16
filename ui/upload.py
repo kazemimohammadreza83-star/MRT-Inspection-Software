@@ -15,14 +15,11 @@ def render_upload_page():
     No data processing is performed at this stage.
     """
 
-
-
     # Page introduction
-    st.header("Data Upload")
+    st.header("بارگذاری فایل")
 
     st.write(
-        "Upload an inspection file to begin working "
-        "with MRT data."
+        "برای شروع کار با داده‌های MRT، فایل بازرسی موردنظر را بارگذاری کنید."
     )
 
     st.button(
@@ -31,57 +28,57 @@ def render_upload_page():
         args=(config.EMPLOYER_ROLE,),
         icon=":material/home:",
     )
-    
+
     st.divider()
 
     # File upload section
-    st.subheader("Select Inspection File")
+    st.subheader("انتخاب فایل بازرسی")
 
     uploaded_file = st.file_uploader(
-        label="Choose an inspection file",
-        help="Select a file from your computer."
+        label="انتخاب فایل از رایانه",
+        help="فایل بازرسی موردنظر را از رایانه خود انتخاب کنید."
     )
 
     # Display uploaded file information
     if uploaded_file is not None:
 
-        st.success("File selected successfully.")
+        st.success("فایل با موفقیت انتخاب شد.")
 
-        st.subheader("File Information")
+        st.subheader("اطلاعات فایل")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
             st.metric(
-                label="File Name",
+                label="نام فایل",
                 value=uploaded_file.name
             )
 
         with col2:
             st.metric(
-                label="File Type",
-                value=uploaded_file.type or "Unknown"
+                label="نوع فایل",
+                value=uploaded_file.type or "نامشخص"
             )
 
         with col3:
             file_size_kb = uploaded_file.size / 1024
 
             st.metric(
-                label="File Size",
-                value=f"{file_size_kb:.2f} KB"
+                label="حجم فایل",
+                value=f"{file_size_kb:.2f} کیلوبایت"
             )
 
         st.divider()
 
         st.info(
-            "The file has been selected successfully. "
-            "Data validation and processing will be "
-            "implemented in a future stage."
+            "فایل با موفقیت انتخاب شد. "
+            "اعتبارسنجی و پردازش داده‌ها در مراحل بعدی پیاده‌سازی خواهد شد."
         )
 
     else:
 
         st.info(
-            "No file selected. Please choose an inspection "
-            "file to continue."
+            "هنوز فایلی انتخاب نشده است. "
+            "لطفاً برای ادامه، فایل بازرسی موردنظر را انتخاب کنید."
         )
+

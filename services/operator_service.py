@@ -2,10 +2,57 @@
 from sqlalchemy import select
 
 from database.connection import SessionLocal
-from database.models import OperatorDB, CablewayLineDB
+from database.models import OperatorDB, CablewayLineDB, EmployerDB
 from core.validation.operator_validation import validate_operator_data
 from services.employer_service import get_or_create_default_employer_id
+from pathlib import Path
+from PIL import Image
 
+OPERATOR_IMAGES_DIR = Path("data/operator_images")
+OPERATOR_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def save_operator_photo(operator_id: str, uploaded_file) -> str:
+    """Save an uploaded operator photo and return its file path."""
+
+    try:
+        image = Image.open(uploaded_file)
+        image.verify()
+
+        uploaded_file.seek(0)
+        image = Image.open(uploaded_file).convert("RGB")
+
+        image.thumbnail((800, 800))
+
+        photo_path = OPERATOR_IMAGES_DIR / f"{operator_id}.jpg"
+        image.save(photo_path, format="JPEG", quality=85)
+
+        return str(photo_path)
+
+    except Exception as error:
+        raise ValueError("فایل انتخاب‌شده تصویر معتبر نیست.") from error
+
+
+def update_operator_photo(operator_id: str, photo_path: str | None) -> bool:
+    """Update or remove an operator photo."""
+
+    employer_id = get_or_create_default_employer_id()
+
+    with SessionLocal() as session:
+        operator = session.scalar(
+            select(OperatorDB).where(
+                OperatorDB.id == operator_id,
+                OperatorDB.employer_id == employer_id,
+            )
+        )
+
+        if operator is None:
+            raise ValueError("بهره‌بردار موردنظر پیدا نشد.")
+
+        operator.photo_path = photo_path
+        session.commit()
+
+        return True
 
 def create_operator(
     name: str,
@@ -13,10 +60,9 @@ def create_operator(
     contact_person: str | None = None,
     phone: str | None = None,
     address: str | None = None,
+    employer_id: str | None = None,
 ) -> str:
     """Validate and create a new operator."""
-
-    employer_id = get_or_create_default_employer_id()
 
     name, operator_type, contact_person, phone, address = (
         validate_operator_data(
@@ -29,6 +75,11 @@ def create_operator(
     )
 
     with SessionLocal() as session:
+
+        if employer_id is None:
+            employer_id = get_or_create_default_employer_id()
+        elif session.get(EmployerDB, employer_id) is None:
+            raise ValueError("Employer does not exist")
 
         existing_names = session.scalars(
             select(OperatorDB.name).where(
@@ -59,7 +110,6 @@ def create_operator(
 
         return operator.id
 
-
 def get_operator(operator_id: str) -> OperatorDB | None:
     """Retrieve an operator by its ID."""
 
@@ -67,10 +117,13 @@ def get_operator(operator_id: str) -> OperatorDB | None:
         return session.get(OperatorDB, operator_id)
 
 
-def get_all_operators() -> list[OperatorDB]:
-    """Retrieve all operators belonging to the default employer."""
+def get_all_operators(
+    employer_id: str | None = None,
+) -> list[OperatorDB]:
+    """Retrieve all operators belonging to an employer."""
 
-    employer_id = get_or_create_default_employer_id()
+    if employer_id is None:
+        employer_id = get_or_create_default_employer_id()
 
     with SessionLocal() as session:
         statement = (
@@ -80,7 +133,6 @@ def get_all_operators() -> list[OperatorDB]:
         )
 
         return list(session.scalars(statement).all())
-
 
 def update_operator(
     operator_id: str,

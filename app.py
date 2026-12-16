@@ -7,8 +7,7 @@ from ui.system_management import render_system_management
 
 from ui.operator_management import render_operator_management
 
-from ui.layout import render_header, render_sidebar
-
+from ui.layout import initialize_theme, apply_theme_styles, render_sidebar
 from ui.cableway_management import render_cableway_management
 
 from ui.upload import render_upload_page
@@ -22,7 +21,7 @@ from ui.trend_view import render_trend_page
 from ui.history_view import render_history_page
 from ui.statistics_view import render_statistics_page
 from ui.inspection_info import render_inspection_info_page
-
+from database.connection import create_tables
 
 def main():
     """
@@ -37,10 +36,12 @@ def main():
     # ==========================================
 
     st.set_page_config(
-        page_title=config.APP_TITLE,
-        page_icon=config.APP_ICON,
+        page_title="",
+        page_icon=None,
         layout=config.APP_LAYOUT
     )
+
+    create_tables()
 
     # ==========================================
     # Shared Interface Components
@@ -51,14 +52,16 @@ def main():
             f"navigation_page_{config.OPERATOR_ROLE}"
         ] = "dashboard"
 
+    # selected_page = render_sidebar()
+    # selected_role = st.session_state["prototype_user_role"]
+
+    initialize_theme()
+    apply_theme_styles()
+
     selected_page = render_sidebar()
     selected_role = st.session_state["prototype_user_role"]
 
 
-
-    # ==========================================
-    # Page Navigation
-    # ==========================================
 
     # ==========================================
     # Page Navigation

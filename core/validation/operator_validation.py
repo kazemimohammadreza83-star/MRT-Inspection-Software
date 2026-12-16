@@ -8,6 +8,15 @@ class OperatorType(str, Enum):
     PERSON = "person"
 
 
+import re
+from enum import Enum
+
+
+class OperatorType(str, Enum):
+    COMPANY = "company"
+    PERSON = "person"
+
+
 def validate_operator_data(
     name: str,
     operator_type: str,
@@ -20,22 +29,23 @@ def validate_operator_data(
     """
 
     if not isinstance(name, str) or not name.strip():
-        raise ValueError("Operator name is required.")
+        raise ValueError("وارد کردن نام بهره‌بردار الزامی است.")
 
     name = name.strip()
 
     if len(name) > 200:
-        raise ValueError("Operator name cannot exceed 200 characters.")
+        raise ValueError("نام بهره‌بردار نمی‌تواند بیشتر از ۲۰۰ نویسه باشد.")
+
+    if not any(char.isalpha() for char in name):
+        raise ValueError("نام بهره‌بردار باید حداقل شامل یک حرف فارسی یا انگلیسی باشد.")
 
     if not isinstance(operator_type, str):
-        raise ValueError("Invalid operator type.")
+        raise ValueError("نوع بهره‌بردار معتبر نیست.")
 
     try:
         operator_type = OperatorType(operator_type).value
     except ValueError:
-        raise ValueError(
-            "Operator type must be either 'company' or 'person'."
-        )
+        raise ValueError("نوع بهره‌بردار باید شرکت یا شخص حقیقی باشد.")
 
     if contact_person is not None:
         contact_person = contact_person.strip()
@@ -43,19 +53,21 @@ def validate_operator_data(
         if not contact_person:
             contact_person = None
         elif len(contact_person) > 200:
-            raise ValueError("Contact person cannot exceed 200 characters.")
-
+            raise ValueError("نام مسئول تماس نمی‌تواند بیشتر از ۲۰۰ نویسه باشد.")
+        elif not any(char.isalpha() for char in contact_person):
+            raise ValueError("نام مسئول تماس باید حداقل شامل یک حرف باشد.")
     if address is not None:
         address = address.strip()
 
         if not address:
             address = None
         elif len(address) > 500:
-            raise ValueError("Address cannot exceed 500 characters.")
+            raise ValueError("آدرس نمی‌تواند بیشتر از ۵۰۰ نویسه باشد.")
 
     phone = normalize_iranian_phone(phone)
 
     return name, operator_type, contact_person, phone, address
+
 
 
 def normalize_iranian_phone(phone: str | None) -> str | None:
@@ -64,11 +76,12 @@ def normalize_iranian_phone(phone: str | None) -> str | None:
     Returns the number in domestic format.
     """
 
+    # Phone number is optional.
     if phone is None or not phone.strip():
         return None
 
     if len(phone) > 50:
-        raise ValueError("Phone number input is too long.")
+        raise ValueError("طول شماره تماس واردشده بیش از حد مجاز است.")
 
     # Convert Persian and Arabic digits to English digits.
     digit_map = str.maketrans(
@@ -81,9 +94,9 @@ def normalize_iranian_phone(phone: str | None) -> str | None:
     # Remove common phone number separators.
     phone = re.sub(r"[\s()-]", "", phone)
 
-    # Keep only digits and an optional leading plus sign.
+    # Reject letters and other invalid characters.
     if not re.fullmatch(r"\+?\d+", phone):
-        raise ValueError("Phone number contains invalid characters.")
+        raise ValueError("شماره تماس شامل نویسه‌های غیرمجاز است.")
 
     # Convert international Iranian prefix to domestic format.
     if phone.startswith("+98"):
@@ -94,8 +107,8 @@ def normalize_iranian_phone(phone: str | None) -> str | None:
     # Validate Iranian mobile and landline formats.
     if not re.fullmatch(r"09\d{9}|0[1-8]\d{9}", phone):
         raise ValueError(
-            "Invalid Iranian phone number. "
-            "Use an 11-digit mobile or landline number."
+            "شماره تماس معتبر نیست. شماره همراه یا ثابت باید ۱۱ رقم باشد."
         )
 
     return phone
+
